@@ -1,0 +1,153 @@
+/* Windows has no flag emoji. Made from Twemoji (CC-BY 4.0), country flags only. */
+@font-face {
+  font-family: Flags;
+  src: url(flags.woff2);
+  unicode-range: U+1F1E6-1F1FF;
+}
+
+:root {
+  color-scheme: light dark;
+  --paper: light-dark(#ffffff, #20251f);
+  --field: light-dark(#f1f3ee, #2b312a);
+  --ink: light-dark(#1b201a, #eef1ea);
+  --muted: light-dark(#586054, #aab2a5);
+  --line: light-dark(#c3c9be, #4a5247);
+  --hazard: #ffc21a;
+  --hazard-edge: light-dark(#a87800, #ffc21a);
+  --on-hazard: #1b201a;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+body {
+  width: 400px;
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 14px/1.45 Flags, system-ui, sans-serif;
+}
+
+/* ---- Header: the stripe goes grey when the extension is off ---- */
+
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 16px 18px;
+  background: repeating-linear-gradient(-45deg, var(--hazard) 0 9px, #1b201a 9px 18px) bottom / 100% 6px no-repeat;
+}
+body:has(#enabled:not(:checked)) header {
+  background-image: repeating-linear-gradient(-45deg, var(--line) 0 9px, var(--field) 9px 18px);
+}
+h1 { margin: 0; font-size: 15px; font-weight: 600; }
+.power { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); cursor: pointer; }
+.power:has(:checked) span { display: none; }
+
+/* ---- Layout ---- */
+
+main { display: grid; gap: 22px; padding: 16px; }
+section { display: grid; gap: 8px; }
+h2 { margin: 0; font-size: 16px; font-weight: 600; }
+p { margin: 0; color: var(--muted); font-size: 12px; }
+p b { color: var(--ink); font-weight: 600; }
+.row { display: flex; justify-content: space-between; align-items: center; cursor: pointer; }
+
+/* ---- Controls ---- */
+
+input, select, button { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--hazard-edge); outline-offset: 2px; }
+
+input[type="text"], input[type="search"] {
+  width: 100%;
+  min-width: 0;
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--field);
+}
+::placeholder { color: var(--muted); opacity: 1; }
+
+.add { display: flex; gap: 8px; }
+.add button {
+  flex: none;
+  padding: 0 16px;
+  border: 1px solid var(--hazard-edge);
+  border-radius: 6px;
+  background: var(--hazard);
+  color: var(--on-hazard);
+  font-weight: 600;
+  cursor: pointer;
+}
+.add button:hover { filter: brightness(1.08); }
+
+.switch {
+  appearance: none;
+  flex: none;
+  width: 38px;
+  height: 22px;
+  margin: 0;
+  border: 1px solid var(--muted);
+  border-radius: 11px;
+  background: radial-gradient(circle, var(--muted) 7px, transparent 7.5px) -8px 50% / 36px 36px no-repeat;
+  cursor: pointer;
+  transition: background-position 0.12s;
+}
+.switch:checked {
+  border-color: var(--hazard-edge);
+  background-color: var(--hazard);
+  background-image: radial-gradient(circle, var(--on-hazard) 7px, transparent 7.5px);
+  background-position-x: 8px;
+}
+
+/* ---- Words ---- */
+
+#term-form { display: grid; gap: 8px; }
+.sentence { display: flex; align-items: center; gap: 7px; white-space: nowrap; }
+.sentence select {
+  min-width: 0;
+  height: 32px;
+  padding: 0 4px 0 8px;
+  border: 1px solid var(--hazard-edge);
+  border-radius: 6px;
+  background: var(--field);
+  cursor: pointer;
+}
+q { color: var(--ink); quotes: "“" "”"; }
+
+#terms { display: grid; grid-template-columns: 72px 1fr; gap: 8px 10px; margin: -8px 0 0; }
+#terms:empty { display: none; }
+#terms dt { padding-top: 4px; color: var(--muted); font-size: 13px; }
+#terms dd { margin: 0; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.chips:empty { display: none; }
+.chips li {
+  display: flex;
+  max-width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--field);
+}
+.chips span { min-width: 0; padding: 3px 0 3px 9px; overflow-wrap: anywhere; }
+.chips button { flex: none; width: 26px; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--muted); cursor: pointer; }
+.chips button:hover { color: var(--ink); }
+
+/* ---- Countries ---- */
+
+#places { height: 216px; margin: 0; padding: 0; overflow-y: auto; border: 1px solid var(--line); border-radius: 6px; list-style: none; }
+#places li { display: flex; align-items: center; gap: 6px; padding: 4px 8px 4px 10px; }
+#places li + li { border-top: 1px solid color-mix(in srgb, var(--line) 45%, transparent); }
+#places .place { flex: 1; min-width: 0; }
+#places .flag { display: inline-block; width: 26px; font-size: 17px; line-height: 1; vertical-align: -2px; }
+
+.pill { position: relative; padding: 2px 10px; border: 1px solid var(--line); border-radius: 13px; color: var(--muted); font-size: 12px; cursor: pointer; }
+.pill:hover { border-color: var(--muted); color: var(--ink); }
+.pill:has(:checked) { border-color: var(--hazard-edge); background: var(--hazard); color: var(--on-hazard); font-weight: 600; }
+.pill:has(:focus-visible) { outline: 2px solid var(--hazard-edge); outline-offset: 2px; }
+.pill input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+/* "Any country" already covers the single flags. */
+#places:has([data-list="anyFlag"]:checked) .pill:has([data-list="flags"]) { opacity: 0.45; }
+
+@media (prefers-reduced-motion: reduce) { .switch { transition: none; } }

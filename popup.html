@@ -4,54 +4,56 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width">
   <title>Pest Control for X</title>
-  <style>
-    :root { color-scheme: light dark; --line: color-mix(in srgb, CanvasText 18%, transparent); --muted: color-mix(in srgb, CanvasText 65%, transparent); }
-    * { box-sizing: border-box; }
-    body { width: 380px; margin: 0; padding: 16px; font: 14px/1.4 system-ui, sans-serif; background: Canvas; color: CanvasText; accent-color: #1d9bf0; }
-    header { display: flex; justify-content: space-between; align-items: center; }
-    h1 { margin: 0; font-size: 16px; }
-    h2 { margin: 20px 0 2px; font-size: 14px; }
-    p { margin: 0 0 8px; color: var(--muted); font-size: 12px; }
-    .term { display: grid; grid-template-columns: 96px 1fr; gap: 8px; align-items: start; margin-bottom: 6px; }
-    .term span { padding-top: 6px; font-size: 13px; }
-    textarea, input[type="search"] { width: 100%; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: Field; color: FieldText; font: inherit; font-size: 13px; }
-    textarea { min-height: 33px; max-height: 140px; resize: vertical; field-sizing: content; }
-    .check { display: flex; gap: 6px; align-items: center; margin-bottom: 8px; font-size: 13px; }
-    .check input { margin: 0; }
-    .scroll { height: 240px; margin-top: 6px; overflow-y: auto; border: 1px solid var(--line); border-radius: 8px; }
-    table { width: 100%; border-collapse: collapse; font-size: 13px; }
-    th, td { padding: 5px 8px; text-align: center; }
-    thead th { position: sticky; top: 0; z-index: 1; background: Canvas; box-shadow: 0 1px var(--line); font-size: 12px; }
-    tbody th { font-weight: normal; }
-    tr > :first-child { width: 100%; text-align: start; }
-    thead th:not(:first-child) { white-space: nowrap; }
-  </style>
+  <link rel="stylesheet" href="popup.css">
 </head>
 <body>
   <header>
     <h1>Pest Control for X</h1>
-    <label><input type="checkbox" id="enabled"> On</label>
+    <label class="power"><span>Off, nothing is hidden</span>
+      <input type="checkbox" role="switch" class="switch" id="enabled" aria-label="Hide posts"></label>
   </header>
 
-  <h2>Words and emoji</h2>
-  <p>One per line. Upper/lower case and accents don't matter. “Any profile” covers name, bio, location and website.</p>
-  <div id="terms"></div>
+  <main>
+    <form id="term-form">
+      <h2 class="sentence">
+        <span>Hide posts when</span>
+        <select id="field" aria-label="Where to look">
+          <option value="name">the name</option>
+          <option value="bio">the bio</option>
+          <option value="location">the location</option>
+          <option value="site">the website</option>
+          <option value="any">any profile field</option>
+          <option value="text">the post text</option>
+        </select>
+        <span>contains</span>
+      </h2>
+      <div class="add">
+        <input type="text" id="term" required autofocus autocomplete="off" placeholder="a word or emoji, like 🏴‍☠️" aria-label="Word or emoji" aria-describedby="term-help">
+        <button>Add</button>
+      </div>
+      <p id="term-help">Whole words, in upper or lower case: <q>art</q> finds <q>Art!</q> but not <q>party</q>.</p>
+    </form>
+    <dl id="terms"></dl>
 
-  <h2>Never hide</h2>
-  <p>Your own posts are never hidden either.</p>
-  <label class="check"><input type="checkbox" id="skipFollowing"> Accounts I follow</label>
-  <label class="term"><span>Accounts</span><textarea id="allow" rows="1" placeholder="@someone, @someone_else"></textarea></label>
+    <section>
+      <h2>Countries</h2>
+      <p><b>Flag</b> looks for the flag in the name, bio and location. <b>Based in</b> uses what X shows as “Account based in”.</p>
+      <input type="search" id="search" placeholder="Search countries and regions" aria-label="Search countries and regions" autocomplete="off">
+      <ul id="places"></ul>
+      <p id="no-places" hidden>No country or region matches. Other flags, like 🏴‍☠️ or 🏳️‍🌈, go in the box at the top.</p>
+    </section>
 
-  <h2>Countries</h2>
-  <p><b>Flag</b>: flag emoji in the name, bio or location. <b>Based in</b>: “Account based in” on X.</p>
-  <label class="check"><input type="checkbox" id="anyFlag"> Hide any flag</label>
-  <input type="search" id="search" placeholder="Search countries and regions" aria-label="Search countries and regions" autocomplete="off">
-  <div class="scroll">
-    <table>
-      <thead><tr><th scope="col">Country or region</th><th scope="col">Flag</th><th scope="col">Based in</th></tr></thead>
-      <tbody id="places"></tbody>
-    </table>
-  </div>
+    <section>
+      <h2>Never hide</h2>
+      <label class="row"><span>People I follow</span> <input type="checkbox" role="switch" class="switch" id="skipFollowing"></label>
+      <form id="allow-form" class="add">
+        <input type="text" id="handle" required autocomplete="off" pattern="\s*@?\w{1,15}\s*" title="A username like @someone" placeholder="@someone" aria-label="Account to never hide">
+        <button>Add</button>
+      </form>
+      <ul id="allow" class="chips"></ul>
+      <p>Your own posts always stay visible.</p>
+    </section>
+  </main>
 
   <script src="rules.js"></script>
   <script src="popup.js"></script>

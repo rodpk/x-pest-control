@@ -6,6 +6,7 @@
 //    up one by one through X's own network layer, which adds its usual headers itself.
 //  - classic: timelines carry the author's full profile, so it is read from X's own responses.
 //    Only the country has to be looked up, reusing the headers of X's last API request.
+// Blocking an account works the same way in both, with those same headers.
 (() => {
   const relayVar = (name) => `__relay_internal__pv__xclientsfeatures${name}relayprovider`;
 
@@ -39,6 +40,7 @@
     const entities = bio?.entities ?? legacy.entities;
     const links = [...(entities?.url?.urls ?? []), ...(entities?.description?.urls ?? [])];
     return {
+      id: user.rest_id ?? '',
       bio: bio?.description ?? legacy.description ?? '',
       location: user.location?.location ?? legacy.location ?? '',
       site: links.map((u) => u.expanded_url ?? u.display_url ?? '').join(' '),
@@ -66,13 +68,18 @@
     if (remaining && reset) limits[name] = { remaining: +remaining, reset: reset * 1000 };
   }
 
+  let api = null; // { base, headers } of X's last successful GraphQL request; never leaves the page
+
   // The new app uses fetch.
   const realFetch = window.fetch;
-  window.fetch = function (input) {
+  window.fetch = function (input, init) {
     const promise = realFetch.apply(this, arguments);
-    const [, , id, name] = GRAPHQL.exec(input?.url ?? input) ?? [];
-    if (name && Object.hasOwn(OP_BY_NAME, name)) {
-      promise.then((res) => observe('relay', id, name, res.ok, (h) => res.headers.get(h))).catch(() => {});
+    const [, base, id, name] = GRAPHQL.exec(input?.url ?? input) ?? [];
+    if (name) {
+      promise.then((res) => {
+        if (res.ok) api = { base, headers: Object.fromEntries(new Headers(init?.headers ?? input.headers)) };
+        observe('relay', id, name, res.ok, (h) => res.headers.get(h));
+      }).catch(() => {});
     }
     return promise;
   };
@@ -80,7 +87,6 @@
   // The classic app uses XMLHttpRequest. Our load listener is added in open(), before X's own,
   // so profiles reach the content script before X renders the posts.
   const requests = new WeakMap(); // GraphQL xhr -> { base, id, name, headers }
-  let classicApi = null; // { base, headers } of X's last successful GraphQL request; never leaves the page
   const { open, setRequestHeader } = XMLHttpRequest.prototype;
 
   XMLHttpRequest.prototype.open = function (method, url) {
@@ -103,7 +109,7 @@
     if (!request) return;
     try {
       const ok = this.status === 200;
-      if (ok) classicApi = request;
+      if (ok) api = request;
       observe('classic', request.id, request.name, ok, (h) => this.getResponseHeader(h));
       const isText = this.responseType === '' || this.responseType === 'text';
       if (isText && !this.responseText.includes('"screen_name"')) return;
@@ -190,8 +196,8 @@
   }
 
   async function viaClassic(op, id, variables) {
-    const url = `${classicApi.base}/${id}/${op.name}?variables=${encodeURIComponent(JSON.stringify(variables))}`;
-    const res = await realFetch(url, { credentials: 'include', headers: classicApi.headers });
+    const url = `${api.base}/${id}/${op.name}?variables=${encodeURIComponent(JSON.stringify(variables))}`;
+    const res = await realFetch(url, { credentials: 'include', headers: api.headers });
     observe('classic', id, op.name, res.ok, (h) => res.headers.get(h));
     if (!res.ok) throw Object.assign(new Error('HTTP ' + res.status), { status: res.status });
     return res.json();
@@ -202,7 +208,7 @@
   async function lookup(op, handle) {
     const app = relay ? 'relay' : 'classic';
     if (!op.ids[app]) return { failed: true };
-    if (!relay && !classicApi) return { retryAt: Date.now() + 3000 };
+    if (!relay && !api) return { retryAt: Date.now() + 3000 };
     const limit = limits[op.name];
     if (limit && limit.remaining <= op.reserve && Date.now() < limit.reset) return { retryAt: limit.reset };
     const key = `${app}:${op.name}`;
@@ -223,5 +229,35 @@
   document.addEventListener('pest:lookup', async (event) => {
     const { kind, handle } = JSON.parse(event.detail);
     if (Object.hasOwn(OPS, kind)) emit('result', { kind, handle, ...await lookup(OPS[kind], handle) });
+  });
+
+  // ---- Blocking ------------------------------------------------------------
+
+  // The same request X's own Block menu makes.
+  async function setBlocked(id, blocked) {
+    const { 'x-client-transaction-id': _, ...headers } = api.headers; // belongs to the request it was copied from
+    const res = await realFetch(`${api.base.replace(/graphql$/, '')}1.1/blocks/${blocked ? 'create' : 'destroy'}.json`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: { ...headers, 'content-type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ user_id: id }),
+      signal: AbortSignal.timeout(15_000),
+    });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+  }
+
+  document.addEventListener('pest:block', async (event) => {
+    const { handle, id, blocked } = JSON.parse(event.detail);
+    let ok = false;
+    try {
+      // Looking the account up also gets us the headers, if X hasn't made a request yet.
+      const userId = api && id ? id : (await lookup(OPS.profile, handle)).data?.id;
+      if (!userId) throw new Error('unknown account');
+      await setBlocked(userId, blocked);
+      ok = true;
+    } catch (error) {
+      console.warn(`[Pest Control] couldn't ${blocked ? 'block' : 'unblock'} @${handle}:`, error);
+    }
+    emit('blocked', { handle, blocked, ok });
   });
 })();

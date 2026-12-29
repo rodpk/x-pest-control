@@ -7,8 +7,7 @@
   z-index: 1; /* quoted posts are covered by a link */
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  gap: 8px;
   padding: 8px 12px;
   border: 1px dashed color-mix(in srgb, currentColor 30%, transparent);
   border-radius: 12px;
@@ -18,6 +17,7 @@
 }
 
 .pest-bar span {
+  flex: 1;
   min-width: 0;
   overflow-wrap: anywhere;
   opacity: 0.75;
@@ -33,6 +33,11 @@
   font: inherit;
   font-weight: 600;
   cursor: pointer;
+}
+
+.pest-bar:not(.pest-blocked) .pest-block {
+  border-color: color-mix(in srgb, #e81c2a 55%, transparent);
+  color: #e81c2a; /* readable on X's light and dark backgrounds */
 }
 
 .pest-bar button:hover {

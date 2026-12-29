@@ -3,7 +3,7 @@
 // author's profile or the rules are different. With nothing to hide, nothing is observed at all.
 (() => {
   const CACHE_DAYS = { profile: 5, about: 30 };
-  const CACHE_FIELDS = { profile: ['bio', 'location', 'site', 'following'], about: ['basedIn'] };
+  const CACHE_FIELDS = { profile: ['id', 'bio', 'location', 'site', 'following'], about: ['basedIn'] };
   const LOOKUP_GAP = 1000; // ms between two lookups of the same kind
   const LOOKUP_TIMEOUT = 20_000;
 
@@ -16,9 +16,10 @@
   let rules = compileRules();
   let me = null; // the signed-in user's handle
   let pageOwner = '';
-  const accounts = new Map(); // handle -> { bio, location, site, following, basedIn }; replaced, never mutated
+  const accounts = new Map(); // handle -> { id, bio, location, site, following, basedIn }; replaced, never mutated
   const posts = new WeakMap(); // element -> what readPost() returned, plus { account, rules, reasons, bar }
   const revealed = new Set(); // ids of posts the user chose to show
+  const blocks = new Map(); // handle -> { blocked, busy, failed }, for accounts blocked from a bar on this page
 
   const allPosts = () => document.querySelectorAll(POSTS);
 
@@ -71,6 +72,7 @@
       id: status?.getAttribute('href').split('/')[3] ?? card?.[2]
         ?? `${posts.get(el.parentElement.closest(POSTS))?.id ?? ''}>${handle}`,
       handle: handle.toLowerCase(),
+      at: '@' + handle,
       name: `${name ? readText(name) : ''} @${handle}`,
       text: texts.map(readText).join('\n'),
     };
@@ -90,7 +92,7 @@
       post.account = account;
       post.reasons = findReasons(rules, { ...account, name: post.name, text: post.text });
     }
-    render(el, post, isExempt(post) ? [] : post.reasons);
+    render(el, post, blocks.get(post.handle)?.blocked ? ['block'] : isExempt(post) ? [] : post.reasons);
     if (missing(post)) nearScreen.observe(el);
     else forget(el);
   }
@@ -106,14 +108,19 @@
     if (post.bar?.parentNode !== el) {
       post.bar = document.createElement('div');
       post.bar.className = 'pest-bar';
-      const button = document.createElement('button');
-      button.type = 'button';
-      post.bar.append(document.createElement('span'), button);
+      const button = (action) => Object.assign(document.createElement('button'), { type: 'button', className: 'pest-' + action });
+      post.bar.append(document.createElement('span'), button('block'), button('show'));
       el.prepend(post.bar);
     }
     const shown = revealed.has(post.id);
-    post.bar.firstChild.textContent = `Hidden by ${reasons.join(' · ')}`;
-    post.bar.lastChild.textContent = shown ? 'Hide' : 'Show';
+    const { blocked, busy, failed: blockFailed } = blocks.get(post.handle) ?? {};
+    const [text, blockButton, showButton] = post.bar.children;
+    text.textContent = blockFailed ? `Couldn't ${blocked ? 'unblock' : 'block'} ${post.at}. Try again in a minute.`
+      : blocked ? `Blocked ${post.at}` : `Hidden by ${reasons.join(' · ')}`;
+    blockButton.textContent = busy ? (blocked ? 'Unblocking…' : 'Blocking…') : blocked ? 'Unblock' : 'Block';
+    blockButton.title = `${blocked ? 'Unblock' : 'Block'} ${post.at}`;
+    post.bar.classList.toggle('pest-blocked', Boolean(blocked));
+    showButton.textContent = shown ? 'Hide' : 'Show';
     el.dataset.pest = shown ? 'shown' : 'hidden';
   }
 
@@ -126,12 +133,28 @@
     if (event.type !== 'click') return;
     event.preventDefault();
     const post = posts.get(bar.parentNode);
-    if (!post || !event.target.closest('button')) return;
-    if (!revealed.delete(post.id)) revealed.add(post.id);
-    update([bar.parentNode]);
+    const button = event.target.closest('button');
+    if (!post || !button) return;
+    if (button.className === 'pest-block') toggleBlock(post);
+    else {
+      if (!revealed.delete(post.id)) revealed.add(post.id);
+      update([bar.parentNode]);
+    }
   }
   for (const type of ['click', 'auxclick', 'pointerdown', 'pointerup', 'mousedown', 'mouseup', 'keydown', 'keyup']) {
     window.addEventListener(type, onBarEvent, true);
+  }
+
+  // ---- Blocking ------------------------------------------------------------
+
+  const postsBy = (handle) => [...allPosts()].filter((el) => posts.get(el)?.handle === handle);
+
+  function toggleBlock({ handle, account }) {
+    const { blocked = false, busy } = blocks.get(handle) ?? {};
+    if (busy) return;
+    blocks.set(handle, { blocked, busy: true });
+    update(postsBy(handle));
+    document.dispatchEvent(new CustomEvent('pest:block', { detail: JSON.stringify({ handle, id: account?.id, blocked: !blocked }) }));
   }
 
   // ---- Following the page --------------------------------------------------
@@ -244,7 +267,7 @@
 
   // Which lookup could still change what happens to this post, if any.
   function missing(post) {
-    if (!rules.active || isExempt(post)) return null;
+    if (!rules.active || isExempt(post) || blocks.get(post.handle)?.blocked) return null;
     const { account, handle, reasons } = post;
     if (account?.following === undefined && !failed.has('profile:' + handle)) {
       // Country lookups are the scarcest: first rule out accounts the user follows.
@@ -293,13 +316,21 @@
     pause(kind, Number(retryAt) || Date.now() + LOOKUP_GAP);
     if (hasFailed) {
       failed.add(`${kind}:${handle}`);
-      update([...allPosts()].filter((el) => posts.get(el)?.handle === handle));
+      update(postsBy(handle));
     } else if (data) {
       const fields = clean(kind, data);
       setAccounts({ [handle]: fields });
       chrome.storage.local.set({ [`${kind}:${handle}`]: { ...fields, t: Date.now() } });
       if (fields.basedIn) rememberRegion(fields.basedIn);
     }
+  });
+
+  onPage('blocked', ({ handle, blocked, ok }) => {
+    if (!blocks.get(handle)?.busy) return;
+    blocks.set(handle, { blocked: ok ? blocked : !blocked, failed: !ok });
+    const affected = postsBy(handle);
+    if (ok && blocked) for (const el of affected) revealed.delete(posts.get(el).id);
+    update(affected);
   });
 
   // Lets the popup offer regions we didn't know about.

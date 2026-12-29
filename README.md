@@ -1,9 +1,9 @@
 # Pest Control for X
 
 A browser extension that hides posts on X by words, flags and the country an account is based in.
-Hidden posts shrink to a thin bar that says why, with a button to show them.
+Hidden posts shrink to a thin bar that says why, with buttons to show the post or block the account.
 
-<img src="docs/feed.png" width="600" alt="A feed where four posts and one quoted post are replaced by bars such as “Hidden by “crypto” in bio”, each with a Show button">
+<img src="docs/feed.png" width="600" alt="A feed where four posts and one quoted post are replaced by bars such as “Hidden by “crypto” in bio”, each with Block and Show buttons">
 
 *Demo feed with made-up accounts.*
 
@@ -25,13 +25,15 @@ Hidden posts shrink to a thin bar that says why, with a button to show them.
 
 ## Use
 
-Click the extension's icon and set your filters. They save as you type and apply right away.
+Click the extension's icon and set your filters. They apply right away.
 
-<img src="docs/settings.png" width="380" alt="The settings: word filters per field, accounts to never hide, and a list of countries with Flag and Based in checkboxes">
+<img src="docs/settings.png" width="400" alt="The settings: a sentence that reads “Hide posts when the name contains”, a list of countries with Flag and Based in buttons, and accounts to never hide">
 
-- **Words and emoji**: one per line, for the name, bio, location, website or post text. Whole words only: `art` doesn't match `party`.
-- **Never hide**: people you follow (on by default) and any account you list. Your own posts always stay.
-- **Countries**: tick **Flag** to match the flag emoji in a profile, or **Based in** to match X's “Account based in”. **Hide any flag** covers them all.
+- **Words and emoji**: pick where to look, type a word or an emoji and press Enter. To hide everyone with 🏴‍☠️ in their name, choose *the name* and add 🏴‍☠️. Only whole words count: `art` doesn't match `party`. You can paste a list, one per line.
+- **Countries**: **Flag** matches the flag emoji in a profile, **Based in** matches X's “Account based in”. The first row, **Any country**, covers every flag.
+- **Never hide**: people you follow (on by default) and any account you add. Your own posts always stay.
+
+On a hidden post, **Block** blocks the account on X right away, with no confirmation. **Unblock** takes its place in case you change your mind.
 
 If only a quoted post matches, only the quote is hidden.
 
@@ -42,4 +44,4 @@ If only a quoted post matches, only the quote is hidden.
 - Settings and saved results stay in your browser. The extension only talks to X.
 - It relies on X's internals, so an X update can break it.
 
-Not affiliated with X. [MIT license](LICENSE).
+Not affiliated with X. [MIT license](LICENSE). Flags in the settings are from [Twemoji](https://github.com/jdecked/twemoji), [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/).

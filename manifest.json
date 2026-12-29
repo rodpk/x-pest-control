@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Pest Control for X",
-  "version": "0.2.2",
+  "version": "0.3.0",
   "description": "Hides posts on X by words, flags, bio, location, website and the country an account is based in.",
   "permissions": ["storage", "unlimitedStorage"],
   "action": { "default_popup": "popup.html", "default_title": "Pest Control for X" },
