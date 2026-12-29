@@ -1,0 +1,45 @@
+[data-pest="hidden"] > :not(.pest-bar) {
+  display: none !important;
+}
+
+.pest-bar {
+  position: relative;
+  z-index: 1; /* quoted posts are covered by a link */
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 12px;
+  border: 1px dashed color-mix(in srgb, currentColor 30%, transparent);
+  border-radius: 12px;
+  font-size: 13px; /* the family is X's own: it can draw flags, which Windows can't */
+  line-height: 1.4;
+  cursor: default;
+}
+
+.pest-bar span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  opacity: 0.75;
+}
+
+.pest-bar button {
+  flex: none;
+  padding: 4px 12px;
+  border: 1px solid color-mix(in srgb, currentColor 40%, transparent);
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pest-bar button:hover {
+  background: color-mix(in srgb, currentColor 12%, transparent);
+}
+
+.pest-bar button:focus-visible {
+  outline: 2px solid #1d9bf0;
+  outline-offset: 2px;
+}

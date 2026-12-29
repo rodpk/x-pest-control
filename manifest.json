@@ -1,0 +1,30 @@
+{
+  "manifest_version": 3,
+  "name": "Pest Control for X",
+  "version": "0.2.2",
+  "description": "Hides posts on X by words, flags, bio, location, website and the country an account is based in.",
+  "permissions": ["storage", "unlimitedStorage"],
+  "action": { "default_popup": "popup.html", "default_title": "Pest Control for X" },
+  "content_scripts": [
+    {
+      "matches": ["https://x.com/*"],
+      "js": ["page.js"],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": ["https://x.com/*"],
+      "js": ["rules.js", "content.js"],
+      "css": ["content.css"],
+      "run_at": "document_start"
+    }
+  ],
+  "minimum_chrome_version": "136",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "pest-control-for-x@local",
+      "strict_min_version": "140.0",
+      "data_collection_permissions": { "required": ["none"] }
+    }
+  }
+}
